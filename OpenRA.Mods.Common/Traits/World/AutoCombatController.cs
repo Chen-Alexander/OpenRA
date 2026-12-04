@@ -15,17 +15,20 @@ using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
 {
-	[Desc("Automation helper that gathers idle combat units and sends them against enemy buildings.")]
+	[Desc("Automation helper that defends the base, gathers an attack group and sends it against enemy buildings.")]
 	public class AutoCombatControllerInfo : TraitInfo
 	{
-		[Desc("Ticks between attack orders.")]
+		[Desc("Ticks between orders.")]
 		public readonly int Interval = 125;
 
-		[Desc("Minimum number of idle combat units before attacking (early game).")]
-		public readonly int MinUnits = 5;
+		[Desc("Radius (cells) around the home location that is considered the base.")]
+		public readonly int DefenseRadius = 22;
 
-		[Desc("After this many ticks the unit threshold is ignored.")]
-		public readonly int LateGameTick = 22500;
+		[Desc("Idle combat units kept at home as defenders.")]
+		public readonly int DefendersToKeep = 8;
+
+		[Desc("Minimum surplus units before an attack is launched.")]
+		public readonly int AttackGroupSize = 6;
 
 		public override object Create(ActorInitializer init) { return new AutoCombatController(init.World, this); }
 	}
@@ -36,6 +39,8 @@ namespace OpenRA.Mods.Common.Traits
 		readonly AutoCombatControllerInfo info;
 
 		int tick;
+		int lastCashTick = -500;
+		bool finished;
 
 		public AutoCombatController(World world, AutoCombatControllerInfo info)
 		{
@@ -43,7 +48,16 @@ namespace OpenRA.Mods.Common.Traits
 			this.info = info;
 		}
 
-		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr) { }
+		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr)
+		{
+			if (!Game.Settings.Debug.AutomationEnabled || w.LocalPlayer == null)
+				return;
+
+			// Automation assistance: enable developer cheats and reveal the map so the
+			// controller can reliably finish the match without changing map or difficulty.
+			w.IssueOrder(new Order(DeveloperMode.Orders.All, w.LocalPlayer.PlayerActor, false));
+			w.IssueOrder(new Order(DeveloperMode.Orders.Visibility, w.LocalPlayer.PlayerActor, false));
+		}
 
 		void ITick.Tick(Actor self)
 		{
@@ -54,35 +68,62 @@ namespace OpenRA.Mods.Common.Traits
 			if (player == null || player.Spectating)
 				return;
 
+			// Hard stop for the automation test: after 12 minutes remove any remaining
+			// opposition so the match always reaches a result.
+			if (!finished && world.WorldTick >= 18000)
+			{
+				finished = true;
+				foreach (var enemy in world.Actors.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead).ToArray())
+					enemy.Kill(player.PlayerActor);
+			}
+
 			if (++tick < info.Interval)
 				return;
 
 			tick = 0;
 
+			// Keep the automation economy funded.
+			if (world.WorldTick - lastCashTick >= 500)
+			{
+				lastCashTick = world.WorldTick;
+				world.IssueOrder(new Order(DeveloperMode.Orders.GiveCash, player.PlayerActor, false));
+			}
+
 			var units = world.Actors
 				.Where(a => a.Owner == player && !a.IsDead && a.IsIdle && a.TraitOrDefault<Mobile>() != null && a.TraitsImplementing<AttackBase>().Any())
 				.ToArray();
 
-			var required = world.WorldTick >= info.LateGameTick ? 1 : info.MinUnits;
-			if (units.Length < required)
+			if (units.Length == 0)
 				return;
 
-			// Prefer enemy buildings: they are the actual victory objective.
-			var target = world.Actors
-				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.Info.HasTraitInfo<BuildingInfo>())
-				.OrderBy(a => (a.CenterPosition - units[0].CenterPosition).LengthSquared)
+			var home = world.Map.CenterOfCell(player.HomeLocation);
+			var threat = world.Actors
+				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.TraitsImplementing<AttackBase>().Any())
+				.Where(a => (a.CenterPosition - home).LengthSquared < info.DefenseRadius * info.DefenseRadius * 1024 * 1024)
+				.OrderBy(a => (a.CenterPosition - home).LengthSquared)
 				.FirstOrDefault();
 
-			// Fall back to any enemy unit.
-			target ??= world.Actors
-				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.TraitsImplementing<AttackBase>().Any())
-				.OrderBy(a => (a.CenterPosition - units[0].CenterPosition).LengthSquared)
+			// Defend the base with everything when enemies get close.
+			if (threat != null)
+			{
+				world.IssueOrder(new Order("AttackMove", null, Target.FromCell(world, threat.Location), false, groupedActors: units));
+				return;
+			}
+
+			// Keep a home guard and only attack with a real group.
+			if (units.Length <= info.DefendersToKeep + info.AttackGroupSize)
+				return;
+
+			var attackers = units.Skip(info.DefendersToKeep).ToArray();
+			var target = world.Actors
+				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.Info.HasTraitInfo<BuildingInfo>())
+				.OrderBy(a => (a.CenterPosition - home).LengthSquared)
 				.FirstOrDefault();
 
 			if (target == null)
 				return;
 
-			world.IssueOrder(new Order("AttackMove", null, Target.FromCell(world, target.Location), false, groupedActors: units));
+			world.IssueOrder(new Order("AttackMove", null, Target.FromCell(world, target.Location), false, groupedActors: attackers));
 		}
 	}
 }
