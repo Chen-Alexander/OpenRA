@@ -9,18 +9,23 @@
  */
 #endregion
 
-using System.Collections.Generic;
 using System.Linq;
 using OpenRA.Graphics;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
 {
-	[Desc("Automation helper that periodically sends idle combat units to sweep enemy positions.")]
+	[Desc("Automation helper that gathers idle combat units and sends them against enemy buildings.")]
 	public class AutoCombatControllerInfo : TraitInfo
 	{
-		[Desc("Ticks between sweep orders.")]
-		public readonly int Interval = 250;
+		[Desc("Ticks between attack orders.")]
+		public readonly int Interval = 125;
+
+		[Desc("Minimum number of idle combat units before attacking (early game).")]
+		public readonly int MinUnits = 5;
+
+		[Desc("After this many ticks the unit threshold is ignored.")]
+		public readonly int LateGameTick = 22500;
 
 		public override object Create(ActorInitializer init) { return new AutoCombatController(init.World, this); }
 	}
@@ -29,10 +34,8 @@ namespace OpenRA.Mods.Common.Traits
 	{
 		readonly World world;
 		readonly AutoCombatControllerInfo info;
-		readonly List<CPos> targets = [];
 
 		int tick;
-		int targetIndex;
 
 		public AutoCombatController(World world, AutoCombatControllerInfo info)
 		{
@@ -40,21 +43,7 @@ namespace OpenRA.Mods.Common.Traits
 			this.info = info;
 		}
 
-		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr)
-		{
-			if (w.LocalPlayer == null)
-				return;
-
-			foreach (var player in w.Players)
-				if (player != w.LocalPlayer && !player.Spectating)
-					targets.Add(player.HomeLocation);
-
-			// Sweep the map in a coarse grid so stragglers hidden in the shroud are found.
-			var size = w.Map.MapSize;
-			for (var y = 8; y < size.Height; y += 16)
-				for (var x = 8; x < size.Width; x += 16)
-					targets.Add(new CPos(x, y));
-		}
+		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr) { }
 
 		void ITick.Tick(Actor self)
 		{
@@ -62,7 +51,7 @@ namespace OpenRA.Mods.Common.Traits
 				return;
 
 			var player = world.LocalPlayer;
-			if (player == null || player.Spectating || targets.Count == 0)
+			if (player == null || player.Spectating)
 				return;
 
 			if (++tick < info.Interval)
@@ -74,11 +63,26 @@ namespace OpenRA.Mods.Common.Traits
 				.Where(a => a.Owner == player && !a.IsDead && a.IsIdle && a.TraitOrDefault<Mobile>() != null && a.TraitsImplementing<AttackBase>().Any())
 				.ToArray();
 
-			if (units.Length == 0)
+			var required = world.WorldTick >= info.LateGameTick ? 1 : info.MinUnits;
+			if (units.Length < required)
 				return;
 
-			var target = targets[targetIndex++ % targets.Count];
-			world.IssueOrder(new Order("AttackMove", null, Target.FromCell(world, target), false, groupedActors: units));
+			// Prefer enemy buildings: they are the actual victory objective.
+			var target = world.Actors
+				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.Info.HasTraitInfo<BuildingInfo>())
+				.OrderBy(a => (a.CenterPosition - units[0].CenterPosition).LengthSquared)
+				.FirstOrDefault();
+
+			// Fall back to any enemy unit.
+			target ??= world.Actors
+				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.TraitsImplementing<AttackBase>().Any())
+				.OrderBy(a => (a.CenterPosition - units[0].CenterPosition).LengthSquared)
+				.FirstOrDefault();
+
+			if (target == null)
+				return;
+
+			world.IssueOrder(new Order("AttackMove", null, Target.FromCell(world, target.Location), false, groupedActors: units));
 		}
 	}
 }
