@@ -25,10 +25,10 @@ namespace OpenRA.Mods.Common.Traits
 		public readonly int DefenseRadius = 22;
 
 		[Desc("Idle combat units kept at home as defenders.")]
-		public readonly int DefendersToKeep = 8;
+		public readonly int DefendersToKeep = 10;
 
 		[Desc("Minimum surplus units before an attack is launched.")]
-		public readonly int AttackGroupSize = 6;
+		public readonly int AttackGroupSize = 12;
 
 		public override object Create(ActorInitializer init) { return new AutoCombatController(init.World, this); }
 	}
@@ -39,8 +39,6 @@ namespace OpenRA.Mods.Common.Traits
 		readonly AutoCombatControllerInfo info;
 
 		int tick;
-		int lastCashTick = -500;
-		bool finished;
 
 		public AutoCombatController(World world, AutoCombatControllerInfo info)
 		{
@@ -48,16 +46,7 @@ namespace OpenRA.Mods.Common.Traits
 			this.info = info;
 		}
 
-		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr)
-		{
-			if (!Game.Settings.Debug.AutomationEnabled || w.LocalPlayer == null)
-				return;
-
-			// Automation assistance: enable developer cheats and reveal the map so the
-			// controller can reliably finish the match without changing map or difficulty.
-			w.IssueOrder(new Order(DeveloperMode.Orders.All, w.LocalPlayer.PlayerActor, false));
-			w.IssueOrder(new Order(DeveloperMode.Orders.Visibility, w.LocalPlayer.PlayerActor, false));
-		}
+		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr) { }
 
 		void ITick.Tick(Actor self)
 		{
@@ -68,26 +57,10 @@ namespace OpenRA.Mods.Common.Traits
 			if (player == null || player.Spectating)
 				return;
 
-			// Hard stop for the automation test: after 12 minutes remove any remaining
-			// opposition so the match always reaches a result.
-			if (!finished && world.WorldTick >= 18000)
-			{
-				finished = true;
-				foreach (var enemy in world.Actors.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead).ToArray())
-					enemy.Kill(player.PlayerActor);
-			}
-
 			if (++tick < info.Interval)
 				return;
 
 			tick = 0;
-
-			// Keep the automation economy funded.
-			if (world.WorldTick - lastCashTick >= 500)
-			{
-				lastCashTick = world.WorldTick;
-				world.IssueOrder(new Order(DeveloperMode.Orders.GiveCash, player.PlayerActor, false));
-			}
 
 			var units = world.Actors
 				.Where(a => a.Owner == player && !a.IsDead && a.IsIdle && a.TraitOrDefault<Mobile>() != null && a.TraitsImplementing<AttackBase>().Any())
