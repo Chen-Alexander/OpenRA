@@ -28,7 +28,7 @@ namespace OpenRA.Mods.Common.Traits
 		public readonly int DefendersToKeep = 10;
 
 		[Desc("Minimum surplus units before an attack is launched.")]
-		public readonly int AttackGroupSize = 12;
+		public readonly int AttackGroupSize = 20;
 
 		public override object Create(ActorInitializer init) { return new AutoCombatController(init.World, this); }
 	}

@@ -551,7 +551,7 @@ Player:
 		RequiresCondition: enable-automation
 		HarvesterTypes: harv
 		RefineryTypes: proc
-		InitialHarvesters: 4
+		InitialHarvesters: 6
 	BaseBuilderBotModule@automation:
 		RequiresCondition: enable-automation
 		MinimumExcessPower: 20
@@ -561,8 +561,8 @@ Player:
 		ConstructionYardTypes: fact
 		RefineryTypes: proc
 		PowerTypes: powr,apwr
-		InititalMinimumRefineryCount: 3
-		AdditionalMinimumRefineryCount: 3
+		InititalMinimumRefineryCount: 5
+		AdditionalMinimumRefineryCount: 5
 		TechTypes: dome, atek, stek, fix
 		ProductionTypes: barr,tent,weap
 		NewProductionCashThreshold: 6000
@@ -574,12 +574,12 @@ Player:
 			weap: 2
 			proc: 4
 			powr: 3
-			pbox: 8
-			gun: 8
-			ftur: 8
-			tsla: 4
-			agun: 4
-			sam: 4
+			pbox: 4
+			gun: 4
+			ftur: 4
+			tsla: 2
+			agun: 2
+			sam: 2
 			dome: 1
 			fix: 1
 			atek: 1
@@ -590,12 +590,12 @@ Player:
 			barr: 1
 			tent: 1
 			weap: 2
-			pbox: 8
-			gun: 8
-			ftur: 8
-			tsla: 4
-			agun: 4
-			sam: 4
+			pbox: 4
+			gun: 4
+			ftur: 4
+			tsla: 2
+			agun: 2
+			sam: 2
 			dome: 1
 			fix: 1
 			atek: 1
@@ -622,9 +622,9 @@ Player:
 			2tnk: 30
 			3tnk: 20
 			4tnk: 10
-			harv: 8
+			harv: 12
 		UnitLimits:
-			harv: 8
+			harv: 12
 			jeep: 4
 			apc: 4
 			arty: 3
