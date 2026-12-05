@@ -222,6 +222,13 @@ namespace OpenRA
 				else
 					logic.Activate(this);
 			}
+			else if (!IsBot && Game.IsHost && client != null && client.Index == Game.LocalClientId &&
+				Game.Settings.Debug.AutomationEnabled)
+			{
+				// Local automation mode: use the dedicated automation AI configuration.
+				var logic = PlayerActor.TraitsImplementing<IBot>().FirstOrDefault(b => b.Info.Type == "automation");
+				logic?.Activate(this);
+			}
 
 			unlockRenderPlayer = PlayerActor.TraitsImplementing<IUnlocksRenderPlayer>().ToArray();
 			notifyDisconnected = PlayerActor.TraitsImplementing<INotifyPlayerDisconnected>().ToArray();

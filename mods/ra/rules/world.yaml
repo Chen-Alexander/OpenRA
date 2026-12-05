@@ -4,6 +4,7 @@
 	ScreenMap:
 	Selection:
 	ControlGroups:
+	AutoCombatController:
 	MusicPlaylist:
 		VictoryMusic: score
 		DefeatMusic: map
