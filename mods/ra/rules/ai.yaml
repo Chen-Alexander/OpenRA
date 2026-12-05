@@ -561,7 +561,7 @@ Player:
 		ConstructionYardTypes: fact
 		RefineryTypes: proc
 		PowerTypes: powr,apwr
-		InititalMinimumRefineryCount: 2
+		InititalMinimumRefineryCount: 1
 		AdditionalMinimumRefineryCount: 1
 		TechTypes: dome, atek, stek, fix
 		ProductionTypes: barr,tent,weap
