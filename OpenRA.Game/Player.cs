@@ -225,8 +225,8 @@ namespace OpenRA
 			else if (!IsBot && Game.IsHost && client != null && client.Index == Game.LocalClientId &&
 				Game.Settings.Debug.AutomationEnabled)
 			{
-				// Local automation mode: let the aggressive AI play this player's side.
-				var logic = PlayerActor.TraitsImplementing<IBot>().FirstOrDefault(b => b.Info.Type == "rush");
+				// Local automation mode: use the dedicated automation AI configuration.
+				var logic = PlayerActor.TraitsImplementing<IBot>().FirstOrDefault(b => b.Info.Type == "automation");
 				logic?.Activate(this);
 			}
 

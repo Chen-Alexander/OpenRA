@@ -58,7 +58,7 @@ namespace OpenRA.Mods.Common.Traits
 		bool ShouldGrant(Player player)
 		{
 			var automationPlayer = Game.Settings.Debug.AutomationEnabled && player.ClientIndex == Game.LocalClientId;
-			return (player.IsBot || automationPlayer) && info.Bots.Contains(player.BotType ?? "rush");
+			return (player.IsBot || automationPlayer) && info.Bots.Contains(player.BotType ?? "automation");
 		}
 	}
 }

@@ -11,6 +11,9 @@ Player:
 	ModularBot@NavalAI:
 		Name: bot-naval-ai.name
 		Type: naval
+	ModularBot@Automation:
+		Name: bot-normal-ai.name
+		Type: automation
 	GrantConditionOnBotOwner@rush:
 		Condition: enable-rush-ai
 		Bots: rush
@@ -23,6 +26,9 @@ Player:
 	GrantConditionOnBotOwner@naval:
 		Condition: enable-naval-ai
 		Bots: naval
+	GrantConditionOnBotOwner@automation:
+		Condition: enable-automation
+		Bots: automation
 	ResourceMapBotModule:
 		RequiresCondition: enable-rush-ai || enable-normal-ai || enable-turtle-ai
 		ResourceCreatorTypes: mine, gmine
@@ -540,3 +546,92 @@ Player:
 			jeep: 1
 		UnitDelays:
 			harv: 10000
+
+	HarvesterBotModule@automation:
+		RequiresCondition: enable-automation
+		HarvesterTypes: harv
+		RefineryTypes: proc
+		InitialHarvesters: 4
+	BaseBuilderBotModule@automation:
+		RequiresCondition: enable-automation
+		MinimumExcessPower: 20
+		MaximumExcessPower: 300
+		ExcessPowerIncrement: 40
+		ExcessPowerIncreaseThreshold: 3
+		ConstructionYardTypes: fact
+		RefineryTypes: proc
+		PowerTypes: powr,apwr
+		InititalMinimumRefineryCount: 3
+		AdditionalMinimumRefineryCount: 3
+		TechTypes: dome, atek, stek, fix
+		ProductionTypes: barr,tent,weap
+		NewProductionCashThreshold: 6000
+		DefenseTypes: hbox,pbox,gun,ftur,tsla,agun,sam
+		SiloTypes: silo
+		BuildingLimits:
+			barr: 2
+			tent: 2
+			weap: 2
+			proc: 4
+			powr: 3
+			pbox: 8
+			gun: 8
+			ftur: 8
+			tsla: 4
+			agun: 4
+			sam: 4
+			dome: 1
+			fix: 1
+			atek: 1
+			stek: 1
+		BuildingFractions:
+			powr: 2
+			proc: 4
+			barr: 1
+			tent: 1
+			weap: 2
+			pbox: 8
+			gun: 8
+			ftur: 8
+			tsla: 4
+			agun: 4
+			sam: 4
+			dome: 1
+			fix: 1
+			atek: 1
+			stek: 1
+		BuildingDelays:
+			dome: 5000
+			fix: 2500
+			pbox: 1500
+			gun: 1500
+			ftur: 1500
+			tsla: 2000
+	UnitBuilderBotModule@automation:
+		RequiresCondition: enable-automation
+		UnitsToBuild:
+			e1: 40
+			e3: 40
+			e4: 20
+			e7: 1
+			dog: 10
+			apc: 20
+			arty: 15
+			v2rl: 20
+			jeep: 15
+			2tnk: 30
+			3tnk: 20
+			4tnk: 10
+			harv: 8
+		UnitLimits:
+			harv: 8
+			jeep: 4
+			apc: 4
+			arty: 3
+			v2rl: 3
+	McvExpansionManagerBotModule@automation:
+		RequiresCondition: enable-automation
+		McvTypes: mcv
+		ConstructionYardTypes: fact
+		McvFactoryTypes: weap
+		MinimumConstructionYardCount: 2
