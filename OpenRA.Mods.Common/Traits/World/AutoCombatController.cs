@@ -62,9 +62,17 @@ namespace OpenRA.Mods.Common.Traits
 
 			tick = 0;
 
-			var units = world.Actors
-				.Where(a => a.Owner == player && !a.IsDead && a.IsIdle && a.TraitOrDefault<Mobile>() != null && a.TraitsImplementing<AttackBase>().Any())
+			var allCombat = world.Actors
+				.Where(a => a.Owner == player && !a.IsDead && a.TraitOrDefault<Mobile>() != null && a.TraitsImplementing<AttackBase>().Any())
 				.ToArray();
+
+			var units = allCombat.Where(a => a.IsIdle).ToArray();
+
+			var enemyBuildings = world.Actors
+				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.Info.HasTraitInfo<BuildingInfo>())
+				.ToArray();
+
+			Log.Write("debug", $"AutoCombat: total={allCombat.Length} idle={units.Length} enemyBuildings={enemyBuildings.Length} threshold={info.DefendersToKeep + info.AttackGroupSize}");
 
 			if (units.Length == 0)
 				return;
@@ -88,14 +96,14 @@ namespace OpenRA.Mods.Common.Traits
 				return;
 
 			var attackers = units.Skip(info.DefendersToKeep).ToArray();
-			var target = world.Actors
-				.Where(a => a.Owner != null && a.Owner != player && !a.Owner.Spectating && !a.IsDead && a.Info.HasTraitInfo<BuildingInfo>())
+			var target = enemyBuildings
 				.OrderBy(a => (a.CenterPosition - home).LengthSquared)
 				.FirstOrDefault();
 
 			if (target == null)
 				return;
 
+			Log.Write("debug", $"AutoCombat: attacking with {attackers.Length} units at {target.Location}");
 			world.IssueOrder(new Order("AttackMove", null, Target.FromCell(world, target.Location), false, groupedActors: attackers));
 		}
 	}
