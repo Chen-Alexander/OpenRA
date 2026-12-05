@@ -561,8 +561,8 @@ Player:
 		ConstructionYardTypes: fact
 		RefineryTypes: proc
 		PowerTypes: powr,apwr
-		InititalMinimumRefineryCount: 5
-		AdditionalMinimumRefineryCount: 5
+		InititalMinimumRefineryCount: 2
+		AdditionalMinimumRefineryCount: 1
 		TechTypes: dome, atek, stek, fix
 		ProductionTypes: barr,tent,weap
 		NewProductionCashThreshold: 6000
